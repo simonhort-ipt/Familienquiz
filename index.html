@@ -352,6 +352,38 @@ body{background-image:radial-gradient(ellipse at 50% -10%,rgba(224,178,92,.22),t
 
 .blin .bring circle{fill:none;stroke:var(--bg);stroke-width:1.7}
 .blin .bherz{fill:var(--gold);stroke:none}
+
+/* Wer ist wer? */
+.fd-feld{display:flex;align-items:center;gap:10px;width:100%;min-height:62px;margin-top:10px;padding:10px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.fd-feld small{flex:none;width:5.2em;font-family:"Caveat",cursive;font-size:1.15rem;line-height:1.05;color:var(--gold);font-weight:600}
+.fd-feld span{flex:1;text-align:left;font-family:"Fraunces",Georgia,serif;font-weight:700;font-size:1.08rem;color:var(--muted)}
+.fd-feld.voll span{color:var(--ink)}
+.fd-feld i{font-style:normal;font-size:1.4rem;color:var(--muted)}
+.fd-feld.auf{border-color:var(--gold)}
+.fd-pick{margin-top:8px}
+.fd-pick input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;margin-bottom:8px}
+.fd-tausch{display:flex;justify-content:center;margin:-2px 0 -6px;position:relative;z-index:1}
+.fd-tb{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--gold);background:var(--card);color:var(--gold);font-size:1.15rem;cursor:pointer}
+.fd-leer{margin:28px 10px 6px;font-size:1.3rem;color:var(--muted)}
+.fd-erg{margin-top:16px;text-align:center}
+.fd-orn{color:var(--gold);font-size:1.3rem;margin-bottom:4px}
+.fd-satz{font-family:"Fraunces",Georgia,serif;font-weight:700;font-size:1.3rem;line-height:1.3;margin:0}
+.fd-rueck{margin:10px 0 2px;font-size:1.25rem;color:var(--gold)}
+.fd-erg .weg{text-align:left;margin-top:12px}
+.fd-erg .bw-liste{text-align:left}
+.fd-leiste{position:relative;margin:0 -4px}
+.fd-leiste::before,.fd-leiste::after{content:"";position:absolute;top:0;bottom:6px;width:22px;z-index:1;pointer-events:none}
+.fd-leiste::before{left:0;background:linear-gradient(90deg,var(--bg),transparent)}
+.fd-leiste::after{right:0;background:linear-gradient(270deg,var(--bg),transparent)}
+.fd-chips{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding:2px 22px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.fd-chips::-webkit-scrollbar{display:none}
+.fd-chips .fd-chip{flex:none;scroll-snap-align:center}
+.fd-hinweis{margin:10px 2px 2px;display:flex;justify-content:space-between;align-items:baseline}
+.fd-hinweis .hand{font-size:1.1rem;color:var(--gold)}
+.fd-chip{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:.95rem;font-weight:600;padding:9px 14px;border-radius:99px;cursor:pointer;min-height:40px}
+.fd-chip b{color:var(--gold);margin-left:2px}
+.fd-chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.fd-chip.on b{color:inherit}
 </style>
 </head>
 <body>
@@ -1002,9 +1034,12 @@ function start(){
       <button class="btn primary gross" data-a="wiz" data-n="1">Quiz starten</button>
       <div class="row">
         <button class="btn" data-a="check">Stammbaum</button>
-        <button class="btn" data-a="bestenliste">Bestenliste</button>
+        <button class="btn" data-a="finder">Wer ist wer?</button>
       </div>
-      <button class="btn ghost" data-a="regeln">So funktioniert das Spiel</button>
+      <div class="row">
+        <button class="btn ghost" data-a="bestenliste">Bestenliste</button>
+        <button class="btn ghost" data-a="regeln">Spielregeln</button>
+      </div>
     </div>
     <p class="center" style="margin-top:18px"><button class="leise" data-a="familie">Zu mehreren an einem Handy spielen</button></p>`);
 }
@@ -1057,6 +1092,83 @@ function wizWeiter1(){
 function wizLos(){
   store.set("vq_modus", W.modus); store.set("vq_stufe", W.stufe);
   runde({ stufe:W.modus === "ahnen" ? "ahnen" : W.stufe, namen:[W.name || "Gast"], pro:FRAGEN_PRO_RUNDE });
+}
+
+
+/* ---------- Wer ist wer? Verwandtschaft nachschlagen ---------- */
+const FD = { tab:"zwei", a:null, b:null, nom:null, offen:null };
+const fdName = id => esc(N(id)) + (P[id].verstorben ? "\u00A0†" : "");
+function fdTreffer(q){
+  const t = q.trim().toLowerCase();
+  const ids = Object.keys(P).filter(sichtbar).sort((x, y) => N(x).localeCompare(N(y), "de"));
+  if(!t) return ["andreas"].filter(sichtbar);
+  return ids.filter(x => N(x).toLowerCase().split(/[ (]/).some(w => w.indexOf(t) === 0) || N(x).toLowerCase().indexOf(t) === 0).slice(0, 12);
+}
+function fdFeld(w, label, id){
+  const offen = FD.offen === w;
+  return `<button class="fd-feld ${id ? "voll" : ""} ${offen ? "auf" : ""}" data-a="fd_feld" data-w="${w}" aria-expanded="${offen}">
+      <small>${label}</small><span>${id ? fdName(id) : "Name wählen"}</span><i aria-hidden="true">${offen ? "×" : "›"}</i></button>
+    ${offen ? `<div class="fd-pick"><input id="fdq" type="search" placeholder="🔍 Wen suchst du?" autocomplete="off" aria-label="Person suchen"><div class="bw-liste" id="fdl"></div></div>` : ""}`;
+}
+function fdListe(q){
+  const L = document.getElementById("fdl"); if(!L) return;
+  const hit = fdTreffer(q);
+  L.innerHTML = (q.trim() ? "" : `<p class="muted small" style="margin:2px 2px 4px">Tippe einen Namen, oder nimm den Vorschlag.</p>`)
+    + (hit.map(x => `<button class="bw-z" data-a="fd_wahl" data-id="${x}"><span>${fdName(x)}</span><i aria-hidden="true">›</i></button>`).join("") || `<p class="muted small">Niemand gefunden. Vielleicht anders geschrieben?</p>`);
+}
+function fdErgebnis(){
+  const a = FD.a, b = FD.b;
+  if(!a || !b) return `<p class="hand center fd-leer">Wähle zwei Menschen aus, und ich erzähle dir, wie sie zusammenhängen.</p>`;
+  if(a === b) return `<div class="card fd-erg"><div class="fd-orn">✦</div><p class="fd-satz">Das ist ja ein und dieselbe Person.</p><p class="hand">Da muss man wirklich nicht um die Ecke denken.</p></div>`;
+  const r = rel(a, b), r2 = rel(b, a);
+  if(!r) return `<div class="card fd-erg"><div class="fd-orn">✦</div><p class="fd-satz">Zwischen ${esc(N(a))} und ${esc(N(b))} finde ich keine Verbindung im Stammbaum.</p><p class="hand">Vielleicht fehlt noch ein Name. Frag am Esstisch nach.</p></div>`;
+  const best = (x, y) => vonA(x).filter(z => z.nom === rel(x, y).nom).length === 1;
+  const satz = (x, y) => `${esc(N(y))} ${ist(y)} ${esc(mitArt(rel(x, y).nom, P[y].g, best(x, y)))} von ${esc(N(x))}.`;
+  return `<div class="card fd-erg"><div class="fd-orn">✦</div>
+      <p class="fd-satz">${satz(a, b)}</p>
+      ${r2 ? `<p class="hand fd-rueck">Umgekehrt: ${satz(b, a)}</p>` : ""}
+      <details class="weg"><summary>So hängt das zusammen</summary><ul class="erkl">${r.erkl.map(t => `<li>${esc(t)}</li>`).join("")}</ul></details>
+      <button class="btn kl" data-a="bm_start" data-id="${a}">Im Stammbaum zeigen</button></div>
+    <p class="hand center ps">P.S. ${PS_LISTE[Math.floor(Math.random() * PS_LISTE.length)]}</p>`;
+}
+function fdNachBeziehung(){
+  const a = FD.a;
+  if(!a) return `<p class="hand center fd-leer">Wähle eine Person, und ich zeige dir, wer alles zu ihr gehört.</p>`;
+  const gr = {}; vonA(a).forEach(z => { (gr[z.nom] = gr[z.nom] || { nom:z.nom, n:0, score:z.score, ids:[] }); gr[z.nom].n++; gr[z.nom].ids.push(z.b); gr[z.nom].score = Math.min(gr[z.nom].score, z.score); });
+  const liste = Object.values(gr).sort((x, y) => x.score - y.score || x.nom.localeCompare(y.nom, "de"));
+  const chips = liste.map(g => `<button class="fd-chip ${g.nom === FD.nom ? "on" : ""}" data-a="fd_nom" data-nom="${esc(g.nom)}">${esc(cap(g.nom))}${g.n > 1 ? ` <b>${g.n}</b>` : ""}</button>`).join("");
+  const g = FD.nom && gr[FD.nom];
+  const erg = g ? `<div class="card fd-erg"><div class="fd-orn">✦</div>
+      <p class="fd-satz">${esc(cap(g.nom))} von ${esc(N(a))}</p>
+      <p class="muted small" style="margin:2px 0 10px">${g.n === 1 ? "Eine Person" : g.n + " Personen"}. Tippe auf den Namen, dann erkläre ich dir den Weg.</p>
+      <div class="bw-liste">${g.ids.sort((x, y) => N(x).localeCompare(N(y), "de")).map(x => `<button class="bw-z" data-a="fd_zeige" data-id="${x}"><span>${fdName(x)}</span><i aria-hidden="true">›</i></button>`).join("")}</div></div>` : "";
+  return `<div class="fd-hinweis"><span class="muted small">Was suchst du bei ${esc(N(a))}?</span><span class="hand">wische ›</span></div>
+    <div class="fd-leiste"><div class="fd-chips" id="fdchips">${chips}</div></div>${erg}`;
+}
+function finder(halten){
+  const alt = document.getElementById("fdchips"); if(alt) FD.sl = alt.scrollLeft;
+  ansicht(`
+    <div class="wiz"><button class="back" data-a="start" style="margin:0">← Zurück</button></div>
+    <div class="head" style="margin-top:14px"><div class="kicker hand">Nachschlagen</div><h2>Wer ist wer?</h2>
+      <p class="muted small" style="margin-top:6px">Wer gehört zu wem? Hier erklärt sich die Familie von selbst.</p></div>
+    <div class="tabs fd-tabs">
+      <button class="tab ${FD.tab === "zwei" ? "on" : ""}" data-a="fd_tab" data-t="zwei">Zwei Personen</button>
+      <button class="tab ${FD.tab === "nach" ? "on" : ""}" data-a="fd_tab" data-t="nach">Nach Beziehung</button></div>
+    ${FD.tab === "zwei"
+      ? `${fdFeld("a", "Person 1", FD.a)}<div class="fd-tausch"><button class="fd-tb" data-a="fd_tausch" aria-label="Personen tauschen">⇅</button></div>${fdFeld("b", "Person 2", FD.b)}<div id="fdergebnis">${FD.offen ? "" : fdErgebnis()}</div>`
+      : `${fdFeld("a", "Von wem aus gesehen?", FD.a)}<div id="fdergebnis">${FD.offen ? "" : fdNachBeziehung()}</div>`}`, halten);
+  const lt = document.getElementById("fdchips");
+  if(lt){ const on = lt.querySelector(".fd-chip.on"); if(FD.sl && halten) lt.scrollLeft = FD.sl; if(on && !halten) lt.scrollLeft = on.offsetLeft - (lt.clientWidth - on.clientWidth) / 2; if(!halten) FD.sl = 0; }
+  if(FD.offen){ const q = document.getElementById("fdq"); if(q){ fdListe(""); q.addEventListener("input", e => fdListe(e.target.value)); q.focus(); } }
+}
+function finderAktion(a, el){
+  if(a === "finder"){ finder(); }
+  else if(a === "fd_tab"){ FD.tab = el.dataset.t; FD.offen = null; finder(); }
+  else if(a === "fd_feld"){ FD.offen = FD.offen === el.dataset.w ? null : el.dataset.w; finder(true); }
+  else if(a === "fd_wahl"){ FD[FD.offen] = el.dataset.id; FD.offen = null; if(FD.tab === "nach") FD.nom = null; finder(); }
+  else if(a === "fd_tausch"){ const t = FD.a; FD.a = FD.b; FD.b = t; finder(true); }
+  else if(a === "fd_nom"){ FD.nom = FD.nom === el.dataset.nom ? null : el.dataset.nom; finder(true); const e = document.querySelector(".fd-erg"); if(e){ const y = e.getBoundingClientRect().top + window.scrollY - 150; if(e.getBoundingClientRect().top > window.innerHeight * 0.55) window.scrollTo({ top:Math.max(0, y), behavior:"smooth" }); } }
+  else if(a === "fd_zeige"){ FD.b = el.dataset.id; FD.tab = "zwei"; FD.offen = null; finder(); }
 }
 
 /* ---------- Beenden mit Rückfrage ---------- */
@@ -2168,8 +2280,8 @@ function bmWahl(){
     <button class="back" data-a="start">← Zurück</button>
     <h2>Stammbaum</h2>
     <p class="muted" style="margin:6px 0 16px">Von wem soll der Baum ausgehen? Danach klappst du ihn Schritt für Schritt auf.</p>
-    <div class="bw-schnell">${["simon", "andreas", "jonas"].filter(sichtbar).map(zeile).join("")}</div>
-    <p class="bw-oder">oder jemand anderes</p>
+    <div class="bw-schnell">${["andreas"].filter(sichtbar).map(zeile).join("")}</div>
+    <p class="bw-oder">oder eine andere Person</p>
     <input id="bwsuche" type="search" placeholder="🔍 Person suchen" autocomplete="off" aria-label="Person suchen">
     <div class="bw-liste" id="bwliste"></div>`);
   document.getElementById("bwsuche").addEventListener("input", e => {
@@ -2677,6 +2789,7 @@ function init(){
     else if(a === "weiter") weiter();
     else if(a === "bestenliste") bestenliste(s);
     else if(a === "regeln") regeln();
+    else if(a === "finder" || a.indexOf("fd_") === 0) finderAktion(a, el);
     else if(a.indexOf("bm_") === 0) bmAktion(a, el);
     else if(a === "rsprung"){ const z = document.getElementById(el.dataset.id); if(z) z.scrollIntoView({ behavior:"smooth", block:"start" }); }
     else if(a === "technik") technik();
