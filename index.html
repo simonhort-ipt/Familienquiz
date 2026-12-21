@@ -395,7 +395,7 @@ body:has(.karte) .musik{bottom:calc(64px + env(safe-area-inset-bottom))}
 .musik-tipp{position:fixed;left:calc(48px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));z-index:40;display:none;align-items:flex-end;gap:2px;border:0;background:none;padding:0;color:var(--gold);font-family:"Caveat",cursive;font-size:1.3rem;font-weight:600;line-height:1;cursor:pointer;transform:rotate(-4deg);transform-origin:left bottom}
 .musik-tipp svg{width:34px;height:26px;flex:none;margin-bottom:-6px}
 .musik-tipp span{margin-bottom:12px}
-body.musik-neu:has(.hero) .musik-tipp{display:flex}
+body.musik-neu:has(.btn.gross[data-a="wiz"]) .musik-tipp{display:flex}
 </style>
 </head>
 <body>
@@ -2822,8 +2822,8 @@ if(typeof document !== "undefined") init();
   const LAUT = 0.12, KEY = "vq_musik";
   const knopf = document.getElementById("musikKnopf");
   const tipp = document.getElementById("musikTipp");
-  let an = false, gewaehlt = false;
-  try { const v = localStorage.getItem(KEY); an = v === "1"; gewaehlt = v !== null; } catch(e){}
+  let an = false;
+  try { const v = localStorage.getItem(KEY); an = v === "1"; } catch(e){}
   const audio = new Audio();
   audio.src = "musik.mp3";
   audio.loop = true;
@@ -2834,7 +2834,7 @@ if(typeof document !== "undefined") init();
   function zeige(){
     knopf.classList.toggle("aus", !an);
     knopf.setAttribute("aria-label", an ? "Musik aus" : "Musik an");
-    document.body.classList.toggle("musik-neu", !an && !gewaehlt);
+    document.body.classList.toggle("musik-neu", !an);
   }
   function lautstaerke(){
     // iOS ignoriert audio.volume, daher wenn möglich über Web Audio regeln
@@ -2882,7 +2882,7 @@ if(typeof document !== "undefined") init();
   }
   ["click","touchend","keydown"].forEach(function(t){ document.addEventListener(t, ersterTipp, true); });
   function umschalten(){
-    an = !an; gewaehlt = true;
+    an = !an;
     try { localStorage.setItem(KEY, an ? "1" : "0"); } catch(e){}
     zeige();
     if(an){ bereit = true; spiele(); } else stoppe();
