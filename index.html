@@ -384,6 +384,14 @@ body{background-image:radial-gradient(ellipse at 50% -10%,rgba(224,178,92,.22),t
 .fd-chip b{color:var(--gold);margin-left:2px}
 .fd-chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .fd-chip.on b{color:inherit}
+/* Hintergrundmusik: kleiner, dezenter Knopf */
+.musik{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 78%,transparent);color:var(--gold);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.6;transition:opacity .2s;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.musik:hover,.musik:focus-visible{opacity:1}
+.musik svg{width:17px;height:17px;display:block}
+.musik .strich{display:none}
+.musik.aus{opacity:.4}
+.musik.aus .strich{display:inline}
+body:has(.karte) .musik{bottom:calc(64px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -2801,6 +2809,85 @@ function init(){
 }
 
 if(typeof document !== "undefined") init();
+</script>
+<button class="musik" id="musikKnopf" type="button" aria-label="Musik aus" title="Musik aus/an"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/><path class="strich" d="M3 3l18 18"/></svg></button>
+<script>
+/* Hintergrundmusik: leise, in Schleife, Start erst nach dem ersten Fingertipp */
+(function(){
+  const LAUT = 0.22, KEY = "vq_musik";
+  const knopf = document.getElementById("musikKnopf");
+  let an = true;
+  try { an = localStorage.getItem(KEY) !== "0"; } catch(e){}
+  const audio = new Audio();
+  audio.src = "musik.mp3";
+  audio.loop = true;
+  audio.preload = "auto";
+  audio.setAttribute("playsinline", "");
+  let ctx = null, gain = null, bereit = false, laeuft = false;
+
+  function zeige(){
+    knopf.classList.toggle("aus", !an);
+    knopf.setAttribute("aria-label", an ? "Musik aus" : "Musik an");
+  }
+  function lautstaerke(){
+    // iOS ignoriert audio.volume, daher wenn möglich über Web Audio regeln
+    if(!ctx){
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        ctx = new AC();
+        gain = ctx.createGain();
+        gain.gain.value = 0;
+        ctx.createMediaElementSource(audio).connect(gain);
+        gain.connect(ctx.destination);
+        audio.volume = 1;
+      } catch(e){ ctx = null; gain = null; }
+    }
+  }
+  function blende(ziel, ms){
+    if(gain){
+      const t = ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.linearRampToValueAtTime(ziel, t + ms/1000);
+    } else {
+      audio.volume = ziel;
+    }
+  }
+  function spiele(){
+    if(!an || laeuft || document.hidden) return;
+    lautstaerke();
+    if(ctx && ctx.state === "suspended") ctx.resume();
+    laeuft = true;
+    const p = audio.play();
+    if(p && p.catch) p.catch(function(){ laeuft = false; });
+    blende(LAUT, 1800);
+  }
+  function stoppe(){
+    laeuft = false;
+    audio.pause();
+    if(gain) gain.gain.value = 0;
+  }
+  function ersterTipp(ev){
+    if(ev.target && ev.target.closest && ev.target.closest("#musikKnopf")) return;
+    bereit = true;
+    ["click","touchend","keydown"].forEach(function(t){ document.removeEventListener(t, ersterTipp, true); });
+    spiele();
+  }
+  ["click","touchend","keydown"].forEach(function(t){ document.addEventListener(t, ersterTipp, true); });
+  knopf.addEventListener("click", function(){
+    an = !an;
+    try { localStorage.setItem(KEY, an ? "1" : "0"); } catch(e){}
+    zeige();
+    if(an){ bereit = true; spiele(); } else stoppe();
+  });
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden) stoppe();
+    else if(bereit) spiele();
+  });
+  window.addEventListener("pagehide", stoppe);
+  audio.addEventListener("error", function(){ knopf.style.display = "none"; });
+  zeige();
+})();
 </script>
 </body>
 </html>
