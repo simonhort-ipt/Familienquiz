@@ -392,6 +392,10 @@ body{background-image:radial-gradient(ellipse at 50% -10%,rgba(224,178,92,.22),t
 .musik.aus{opacity:.4}
 .musik.aus .strich{display:inline}
 body:has(.karte) .musik{bottom:calc(64px + env(safe-area-inset-bottom))}
+.musik-tipp{position:fixed;left:calc(48px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));z-index:40;display:none;align-items:flex-end;gap:2px;border:0;background:none;padding:0;color:var(--gold);font-family:"Caveat",cursive;font-size:1.3rem;font-weight:600;line-height:1;cursor:pointer;transform:rotate(-4deg);transform-origin:left bottom}
+.musik-tipp svg{width:34px;height:26px;flex:none;margin-bottom:-6px}
+.musik-tipp span{margin-bottom:12px}
+body.musik-neu:has(.hero) .musik-tipp{display:flex}
 </style>
 </head>
 <body>
@@ -2810,24 +2814,27 @@ function init(){
 
 if(typeof document !== "undefined") init();
 </script>
+<button class="musik-tipp" id="musikTipp" type="button"><svg viewBox="0 0 34 26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M31 5C22 3 11 8 5 20"/><path d="M4 13l1 7.5 7-2.5"/></svg><span>gerne Musik an?</span></button>
 <button class="musik" id="musikKnopf" type="button" aria-label="Musik aus" title="Musik aus/an"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/><path class="strich" d="M3 3l18 18"/></svg></button>
 <script>
 /* Hintergrundmusik: leise, in Schleife, Start erst nach dem ersten Fingertipp */
 (function(){
-  const LAUT = 0.22, KEY = "vq_musik";
+  const LAUT = 0.12, KEY = "vq_musik";
   const knopf = document.getElementById("musikKnopf");
-  let an = true;
-  try { an = localStorage.getItem(KEY) !== "0"; } catch(e){}
+  const tipp = document.getElementById("musikTipp");
+  let an = false, gewaehlt = false;
+  try { const v = localStorage.getItem(KEY); an = v === "1"; gewaehlt = v !== null; } catch(e){}
   const audio = new Audio();
   audio.src = "musik.mp3";
   audio.loop = true;
-  audio.preload = "auto";
+  audio.preload = an ? "auto" : "none";
   audio.setAttribute("playsinline", "");
   let ctx = null, gain = null, bereit = false, laeuft = false;
 
   function zeige(){
     knopf.classList.toggle("aus", !an);
     knopf.setAttribute("aria-label", an ? "Musik aus" : "Musik an");
+    document.body.classList.toggle("musik-neu", !an && !gewaehlt);
   }
   function lautstaerke(){
     // iOS ignoriert audio.volume, daher wenn möglich über Web Audio regeln
@@ -2868,24 +2875,26 @@ if(typeof document !== "undefined") init();
     if(gain) gain.gain.value = 0;
   }
   function ersterTipp(ev){
-    if(ev.target && ev.target.closest && ev.target.closest("#musikKnopf")) return;
+    if(ev.target && ev.target.closest && ev.target.closest("#musikKnopf, #musikTipp")) return;
     bereit = true;
     ["click","touchend","keydown"].forEach(function(t){ document.removeEventListener(t, ersterTipp, true); });
     spiele();
   }
   ["click","touchend","keydown"].forEach(function(t){ document.addEventListener(t, ersterTipp, true); });
-  knopf.addEventListener("click", function(){
-    an = !an;
+  function umschalten(){
+    an = !an; gewaehlt = true;
     try { localStorage.setItem(KEY, an ? "1" : "0"); } catch(e){}
     zeige();
     if(an){ bereit = true; spiele(); } else stoppe();
-  });
+  }
+  knopf.addEventListener("click", umschalten);
+  tipp.addEventListener("click", umschalten);
   document.addEventListener("visibilitychange", function(){
     if(document.hidden) stoppe();
     else if(bereit) spiele();
   });
   window.addEventListener("pagehide", stoppe);
-  audio.addEventListener("error", function(){ knopf.style.display = "none"; });
+  audio.addEventListener("error", function(){ knopf.style.display = "none"; tipp.style.display = "none"; });
   zeige();
 })();
 </script>
