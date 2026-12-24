@@ -350,7 +350,7 @@ body{background-image:radial-gradient(ellipse at 50% -10%,rgba(224,178,92,.22),t
 .blin .bsym{fill:var(--gold);font-size:14px;font-weight:700;stroke:none}.blin .bbadge.ehe+.bsym{fill:var(--bg)}
 .bs-pt{margin:4px 0 2px;color:var(--gold);font-weight:600;font-size:.92rem}
 
-.blin .bring circle{fill:none;stroke:var(--bg);stroke-width:1.7}
+.blin .bring circle{fill:none;stroke:var(--bg);stroke-width:1.7}.blin .bring.ex circle{stroke:var(--gold);opacity:.75}
 .blin .bherz{fill:var(--gold);stroke:none}
 
 /* Wer ist wer? */
@@ -422,6 +422,7 @@ const SERIE_AB = 3;                    // ab so vielen richtigen Antworten in Fo
    - kern: true             (Kernfamilie, für die Stufe "Einfach")
    - versteckt: true        (Platzhalter, wird nie abgefragt)
    Paare kommen unten in PARTNER: ["id1","id2", verheiratet true/false]
+   Frühere Ehe (z. B. erste Ehefrau): ["id1","id2", true, "frueher"]
    ===================================================================== */
 const PERSONEN = [
   // Kernfamilie
@@ -486,12 +487,27 @@ const PERSONEN = [
   { id:"karina",       name:"Carina Kammerer",        g:"w", eltern:["sigrid"] },
   { id:"henny",        name:"Henni Thome",         g:"m" },
   { id:"antoine",      name:"Antoine",       g:"m" },
-  { id:"hilda",        name:"Hilda",         g:"w", geschwisterVon:"rudi", verstorben:true },
-  { id:"adi",          name:"Adi",           g:"m", geschwisterVon:"rudi", verstorben:true },
-  { id:"werner",       name:"Werner",        g:"m", eltern:["hilda"] },
-  { id:"ulla",         name:"Ulla",          g:"w" },
-  { id:"christoph",    name:"Christoph",     g:"m", eltern:["werner","ulla"] },
-  // TODO: Tochter von Werner und Ulla (Name fehlt)
+  // Rudis Geschwister (geb. Hort) und ihre Familien
+  { id:"hilda",         name:"Hilda Willems", g:"w", geschwisterVon:"rudi", verstorben:true },
+  { id:"heini",         name:"Heini Willems", g:"m", verstorben:true },
+  { id:"werner",        name:"Werner Willems", g:"m", eltern:["hilda","heini"] },
+  { id:"karin",         name:"Karin Willems", g:"w" },
+  { id:"thorsten",      name:"Thorsten Willems", g:"m", eltern:["werner","karin"] },
+  { id:"ulla",          name:"Ulla Willems", g:"w" },
+  { id:"christoph",     name:"Christoph Willems", g:"m", eltern:["werner","ulla"] },
+  { id:"svenja",        name:"Svenja Willems", g:"w", eltern:["werner","ulla"] },
+  { id:"hans",          name:"Hans Willems", g:"m", eltern:["hilda","heini"] },
+  { id:"margit",        name:"Margit Willems", g:"w" },
+  { id:"rolf",          name:"Rolf Willems", g:"m", eltern:["hans","margit"] },
+  { id:"adi",           name:"Adi Hort", g:"m", geschwisterVon:"rudi", verstorben:true },
+  { id:"anita",         name:"Anita Hort", g:"w", verstorben:true },
+  { id:"harald",        name:"Harald Hort", g:"m", eltern:["adi","anita"] },
+  { id:"brigitte",      name:"Brigitte Hort", g:"w" },
+  { id:"rosi",          name:"Rosi Dörr", g:"w", geschwisterVon:"rudi", verstorben:true },
+  { id:"ernst",         name:"Ernst Dörr", g:"m" },
+  { id:"thomasdoerr",   name:"Thomas Dörr", g:"m", eltern:["rosi","ernst"], verstorben:true },
+  { id:"stefan",        name:"Stefan Dörr", g:"m", eltern:["rosi","ernst"] },
+  { id:"carmen",        name:"Carmen Dörr", g:"w" },
   // Eddas Brüder (geb. Göpfert) und ihre Familien
   { id:"norbert",       name:"Norbert Göpfert", g:"m", geschwisterVon:"edda", verstorben:true },
   { id:"sanni",         name:"Sanni Göpfert", g:"w", verstorben:true },
@@ -506,8 +522,8 @@ const PERSONEN = [
   { id:"ulrich",        name:"Ulrich Göpfert", g:"m", eltern:["aribert","edith"] },
   { id:"gunther",       name:"Gunther Göpfert", g:"m", geschwisterVon:"edda", verstorben:true },
   { id:"ute",           name:"Ute Göpfert", g:"w" },
-  { id:"kerstin",       name:"Kerstin", g:"w", eltern:["gunther","ute"] },
-  { id:"alfred",        name:"Alfred", g:"m" },
+  { id:"kerstin",       name:"Kerstin Jager", g:"w", eltern:["gunther","ute"] },
+  { id:"alfred",        name:"Alfred Jager", g:"m" },
   { id:"simone",        name:"Simone Göpfert-Reis", g:"w", eltern:["gunther","ute"] },
   { id:"arnold",        name:"Arnold Reis", g:"m" },
   { id:"enrico",        name:"Enrico Reis", g:"m", eltern:["simone","arnold"] },
@@ -591,7 +607,14 @@ const PARTNER = [
   ["rudi","edda",true],
   ["sigrid","henny",false],
   ["karina","antoine",false],
+  ["hilda","heini",true],
+  ["werner","karin",true,"frueher"],
   ["werner","ulla",true],
+  ["hans","margit",true],
+  ["adi","anita",true,"frueher"],
+  ["adi","brigitte",true],
+  ["rosi","ernst",true],
+  ["stefan","carmen",true],
   ["norbert","sanni",true],
   ["eugen","angelika",true],
   ["aribert","edith",true],
@@ -650,10 +673,10 @@ function aufbauen(){
   }
   ids.forEach(id => loese(id, new Set()));
   Object.values(P).forEach(p => p.eltern.forEach(e => { if(!P[e]) console.warn("Unbekannter Elternteil", e, "bei", p.id); }));
-  PARTNER.forEach(([a,b,verh]) => {
+  PARTNER.forEach(([a,b,verh,frueher]) => {
     if(!P[a] || !P[b]){ console.warn("Unbekannte Person in PARTNER:", a, b); return; }
-    P[a].partner.push({ id:b, verh:!!verh });
-    P[b].partner.push({ id:a, verh:!!verh });
+    P[a].partner.push({ id:b, verh:!!verh, ex:!!frueher });
+    P[b].partner.push({ id:a, verh:!!verh, ex:!!frueher });
   });
 }
 
@@ -720,6 +743,10 @@ function blutBegriff(up, down, g){
   return { nom:(w?f:m)+sfx, gen:(w?"der "+f:"des "+gm)+sfx, score:up+down };
 }
 
+// Halbgeschwister: von beiden sind zwei Eltern bekannt, aber nur ein Elternteil ist gemeinsam
+const halb = (a, b) => P[a].eltern.length === 2 && P[b].eltern.length === 2 && P[a].eltern.filter(e => P[b].eltern.includes(e)).length === 1;
+const halbWort = g => g === "w" ? "Halbschwester" : "Halbbruder";
+
 function pfadSaetze(a, b, bl){
   const kb = kette(vorfahren(b), bl.k).reverse();
   const ka = kette(vorfahren(a), bl.k);
@@ -728,7 +755,7 @@ function pfadSaetze(a, b, bl){
   for(let i=0; i<voll.length-1; i++){
     const x = voll[i], y = voll[i+1], bb = blut(y,x);
     const t = blutBegriff(bb.up, bb.down, P[x].g);
-    s.push(`${N(x)} ${ist(x)} ${art(x)} ${t.nom} von ${N(y)}.`);
+    s.push(`${N(x)} ${ist(x)} ${art(x)} ${halb(x,y) ? halbWort(P[x].g) : t.nom} von ${N(y)}.`);
   }
   return s;
 }
@@ -737,22 +764,26 @@ const pWort = (id, verh) => { const w = P[id].g === "w"; return verh ? (w?"Ehefr
 const rolleGen = (id, verh) => { const w = P[id].g === "w"; return verh ? (w?"der Ehefrau":"des Ehemanns") : (w?"der Partnerin":"des Partners"); };
 const satzPartner = (x, y, verh) => `${N(x)} ${ist(x)} ${art(x)} ${pWort(x,verh)} von ${N(y)}.`;
 
+// Frühere Ehen zählen nur zwischen den beiden selbst, nicht für Schwager, Stiefeltern usw.
+const partnerJetzt = id => P[id].partner.filter(q => !q.ex);
+
 function beziehung(a, b){
   if(a === b) return null;
   if(KEINE_BEZIEHUNG.some(([x,y]) => (x===a && y===b) || (x===b && y===a))) return null;
   const B = P[b], w = B.g === "w";
   const dp = P[a].partner.find(x => x.id === b);
+  if(dp && dp.ex) return { nom:w ? "frühere Ehefrau" : "früherer Ehemann", score:1, erkl:[`${N(b)} ${ist(b)} ${w ? "die frühere Ehefrau" : "der frühere Ehemann"} von ${N(a)}.`] };
   if(dp) return { nom:pWort(b,dp.verh), score:1, erkl:[satzPartner(b,a,dp.verh)] };
 
   const bl = blut(a,b);
   if(bl){
     const t = blutBegriff(bl.up, bl.down, B.g);
-    return { nom:t.nom, score:t.score, bl:{up:bl.up,down:bl.down}, erkl:pfadSaetze(a,b,bl) };
+    return { nom:halb(a,b) ? halbWort(B.g) : t.nom, score:t.score, bl:{up:bl.up,down:bl.down}, erkl:pfadSaetze(a,b,bl) };
   }
 
   const kand = [];
   // B ist Partner(in) eines Blutsverwandten von A
-  for(const r of B.partner){
+  for(const r of partnerJetzt(b)){
     const br = blut(a, r.id); if(!br) continue;
     const R = P[r.id], t = blutBegriff(br.up, br.down, R.g);
     let nom, score;
@@ -765,7 +796,7 @@ function beziehung(a, b){
     kand.push({ nom, score, bl:{up:br.up,down:br.down}, erkl:[satzPartner(b,r.id,r.verh), ...pfadSaetze(a,r.id,br)] });
   }
   // B ist blutsverwandt mit dem Partner / der Partnerin von A
-  for(const pp of P[a].partner){
+  for(const pp of partnerJetzt(a)){
     const bp = blut(pp.id, b); if(!bp) continue;
     const t = blutBegriff(bp.up, bp.down, B.g), rg = rolleGen(pp.id, pp.verh);
     let nom, score;
@@ -776,7 +807,7 @@ function beziehung(a, b){
     kand.push({ nom, score, bl:{up:bp.up,down:bp.down}, erkl:[...pfadSaetze(pp.id,b,bp), satzPartner(pp.id,a,pp.verh)] });
   }
   // B ist Partner(in) eines Blutsverwandten des Partners von A
-  for(const pp of P[a].partner) for(const r of B.partner){
+  for(const pp of partnerJetzt(a)) for(const r of partnerJetzt(b)){
     if(r.id === pp.id || r.id === a) continue;
     const br = blut(pp.id, r.id); if(!br) continue;
     const R = P[r.id], t = blutBegriff(br.up, br.down, R.g);
@@ -789,7 +820,7 @@ function beziehung(a, b){
   // Gegenschwiegereltern: B ist Elternteil des (Ehe-)Partners eines Kindes von A
   for(const kid of kinderVon(a)){
     const k = P[kid];
-    for(const q of k.partner){
+    for(const q of partnerJetzt(kid)){
       if(!P[q.id].eltern.includes(b)) continue;
       const nom = (w?"Gegenschwiegermutter":"Gegenschwiegervater") + (q.verh?"":" in spe");
       kand.push({ nom, score: q.verh?6:7, erkl:[
@@ -870,7 +901,10 @@ function antworten(fr){
     });
   }
   vonA(fr.a).forEach(p => { if((P[p.b].g==="w"?"w":"m") === g && Math.abs(p.score-fr.score) <= 2) pool.add(p.nom); });
-  nah.delete(fr.nom); pool.delete(fr.nom);
+  const tabu = new Set([fr.nom]);   // Was fast stimmt, darf nicht als falsche Antwort auftauchen
+  if(/^Halb/.test(fr.nom)) ["Bruder","Schwester"].forEach(x => tabu.add(x));
+  if(/^frühere/.test(fr.nom)) ["Ehefrau","Ehemann"].forEach(x => tabu.add(x));
+  tabu.forEach(x => { nah.delete(x); pool.delete(x); });
   if(AHN(fr.b)){
     // Bei Ahnen gibt es nur die direkte Linie (keine Onkel/Tanten): Auswahl auf Vater, Mutter, Großvater, Urgroßvater … beschränken
     const linie = t => /^(ur)*(groß)?(vater|mutter)( (des Partners|der Partnerin|des Ehemanns|der Ehefrau))?$/i.test(t);
@@ -887,7 +921,7 @@ function antworten(fr){
   const wahl = [];
   mische([...nah]).slice(0,2).forEach(x => wahl.push(x));
   mische([...pool]).forEach(x => { if(wahl.length < 3 && !wahl.includes(x)) wahl.push(x); });
-  mische(ERSATZ[g]).forEach(x => { if(wahl.length < 3 && x !== fr.nom && !wahl.includes(x)) wahl.push(x); });
+  mische(ERSATZ[g]).forEach(x => { if(wahl.length < 3 && !tabu.has(x) && !wahl.includes(x)) wahl.push(x); });
   return mische([fr.nom, ...wahl.slice(0,3)]);
 }
 
@@ -897,7 +931,7 @@ const WER_ANTEIL = 0.4;   // Anteil der Fragen vom Typ "Wer ist die Tante von X?
 // Begriff mit Artikel: der/die (bestimmt) oder ein/eine (unbestimmt)
 function mitArt(nom, g, bestimmt){
   const w = g === "w";
-  if(bestimmt) return (w ? "die " : "der ") + nom.replace(/^angeheirateter /, "angeheiratete ");
+  if(bestimmt) return (w ? "die " : "der ") + nom.replace(/^angeheirateter /, "angeheiratete ").replace(/^früherer /, "frühere ");
   return (w ? "eine " : "ein ") + nom;
 }
 // Wie viele Personen haben dieselbe Beziehung zu A? (z. B. zwei Brüder)
@@ -907,6 +941,8 @@ function namenAntworten(fr){
   const g = P[fr.b].g;
   const verboten = new Set(vonA(fr.a).filter(p => p.nom === fr.nom).map(p => p.b));
   verboten.add(fr.a);
+  P[fr.b].partner.forEach(q => P[q.id].partner.forEach(x => { if(x.id !== fr.b) verboten.add(x.id); }));   // andere Ehe derselben Person
+  if(/^(Bruder|Schwester)$/.test(fr.nom)) geschwisterVon(fr.a).filter(x => halb(fr.a, x)).forEach(x => verboten.add(x));
   const ahnFrage = AHN(fr.b) || AHN(fr.a);       // Nur in den Ahnen-Fragen dürfen Ahnen als Antwort auftauchen
   const kand = vonA(fr.a).filter(p => !verboten.has(p.b) && (ahnFrage || !AHN(p.b)));
   const gleichG = kand.filter(p => P[p.b].g === g);
@@ -937,6 +973,7 @@ const SCHRITT = {
   eltern:   { m:"Vater",    w:"Mutter" },
   kind:     { m:"Sohn",     w:"Tochter" },
   gesch:    { m:"Bruder",   w:"Schwester" },
+  halb:     { m:"Halbbruder", w:"Halbschwester" },
   ehe:      { m:"Ehemann",  w:"Ehefrau" },
   partner:  { m:"Partner",  w:"Partnerin" },
 };
@@ -944,8 +981,8 @@ function schritte(x){
   const out = [];
   P[x].eltern.filter(sichtbar).forEach(y => out.push({ y, typ:"eltern" }));
   kinderVon(x).filter(sichtbar).forEach(y => out.push({ y, typ:"kind" }));
-  geschwisterVon(x).filter(sichtbar).forEach(y => out.push({ y, typ:"gesch" }));
-  P[x].partner.filter(q => sichtbar(q.id)).forEach(q => out.push({ y:q.id, typ: q.verh ? "ehe" : "partner" }));
+  geschwisterVon(x).filter(sichtbar).forEach(y => out.push({ y, typ: halb(x, y) ? "halb" : "gesch" }));
+  partnerJetzt(x).filter(q => sichtbar(q.id)).forEach(q => out.push({ y:q.id, typ: q.verh ? "ehe" : "partner" }));
   return out;
 }
 const schrittWort = (typ, y) => SCHRITT[typ][P[y].g === "w" ? "w" : "m"];
@@ -1304,7 +1341,11 @@ function zweigeBerechnen(){
   // Ein Zweig = alle Nachkommen (samt Partnern) eines Paares der Großeltern-Generation oder früher, z. B. "Anni und Erich".
   ZWEIG = {};
   const alle = Object.keys(P).filter(sichtbar);
-  const partnerSchluessel = id => [id, ...P[id].partner.map(q => q.id).filter(sichtbar)].sort().join("+");
+  const partnerSchluessel = id => {
+    const m = new Set([id]);
+    m.forEach(x => P[x].partner.map(q => q.id).filter(sichtbar).forEach(y => m.add(y)));   // auch über eine zweite Ehe hinweg
+    return [...m].sort().join("+");
+  };
   const zweig = (id, tief) => {
     if(ZWEIG[id]) return ZWEIG[id];
     if(P[id].kern) return (ZWEIG[id] = "kern");
@@ -1707,6 +1748,7 @@ function regeln(){
 
       <h4>Blutsverwandte</h4>
       <dl>
+        ${begriff("Halbbruder, Halbschwester", "Ihr habt nur einen gemeinsamen Elternteil.", ["Halbbruder","Halbschwester"])}
         ${begriff("Großonkel, Großtante", "Bruder oder Schwester deiner Großeltern.", ["Großonkel","Großtante"])}
         ${begriff("Cousin, Cousine", "Kind deines Onkels oder deiner Tante. Ihr habt dieselben Großeltern.", ["Cousin","Cousine"])}
         ${begriff("Onkel, Tante 2. Grades", "Kind deines Großonkels oder deiner Großtante. Also der Cousin oder die Cousine deiner Eltern.", ["Onkel 2. Grades","Tante 2. Grades"])}
@@ -2371,7 +2413,9 @@ function bmLayout(){
         p2.forEach(p => nb.brueck[p].push(...p1.filter(q => !p2.includes(q) && !nb.brueck[p].includes(q))));
       }
     }
-    const gruppeVon = id => { const out = [], st = [id], sv = new Set([id]); while(st.length){ const u = st.pop(); out.push(u); nb.gesch[u].filter(x => !sv.has(x)).forEach(x => { sv.add(x); st.push(x); }); } return out.sort((p, q) => vorgang.get(p) - vorgang.get(q)); };
+    const gruppeVon = id => { const out = [], st = [id], sv = new Set([id]); while(st.length){ const u = st.pop(); out.push(u); nb.gesch[u].filter(x => !sv.has(x)).forEach(x => { sv.add(x); st.push(x); }); } 
+      const nachEltern = out.some(p => out.some(q => p !== q && halb(p, q)));   // Halbgeschwister stehen unter ihrem jeweiligen Elternpaar
+      return out.sort((p, q) => (nachEltern ? (pk(p) || 0) - (pk(q) || 0) : 0) || vorgang.get(p) - vorgang.get(q)); };
     const gesehen = new Set();
     const ziele = m => nb.part[m].concat(nb.brueck[m]).filter(t => !gesehen.has(t));
     const aussen = (G, entry) => {
@@ -2404,6 +2448,14 @@ function bmLayout(){
       const start = gruppen.map(g => ({ g, n:nach(g) })).sort((p, q) => p.n - q.n || vorgang.get(p.g[0]) - vorgang.get(q.g[0]))[0].g;
       let liste = aussen(start, undefined);
       cs.filter(x => !gesehen.has(x)).sort((p, q) => vorgang.get(p) - vorgang.get(q)).forEach(x => { if(!gesehen.has(x)) liste.push(...aussen(gruppeVon(x), undefined)); });
+      // Zweite Ehe: Die Person steht in der Mitte, die früheren Partner auf der einen, die heutigen auf der anderen Seite
+      cs.forEach(id => P[id].partner.filter(q => q.ex && liste.includes(q.id)).forEach(q => {
+        const jetzt = partnerJetzt(id).map(x => x.id).filter(x => liste.includes(x)); if(!jetzt.length) return;
+        const ex = q.id; if(P[ex].eltern.length) return;   // hat eigene Familie im Baum und bleibt bei ihr
+        liste.splice(liste.indexOf(ex), 1);
+        const i = liste.indexOf(id);
+        liste.splice(liste.indexOf(jetzt[0]) > i ? i : i + 1, 0, ex);
+      }));
       // Richtung so, dass die Reihenfolge zur Lage der Eltern passt
       const mit = liste.map((x, n) => [n, pk(x)]).filter(p => p[1] !== null);
       if(mit.length > 1){ const mn = mit.reduce((t, p) => t + p[0], 0) / mit.length, mp = mit.reduce((t, p) => t + p[1], 0) / mit.length; if(mit.reduce((t, p) => t + (p[0] - mn) * (p[1] - mp), 0) < 0) liste = liste.reverse(); }
@@ -2472,8 +2524,8 @@ function bmLinien(){
     const j = BM.pos[q.id]; if(!j || id > q.id) return; const i = BM.pos[id];
     if(i.y !== j.y || Math.abs(i.x - j.x) > (BMW + BMGX) * 1.6) return;
     const a = Math.min(i.x, j.x) + BMW / 2, b = Math.max(i.x, j.x) - BMW / 2, y = i.y + BMH / 2;
-    t.push(`<path d="M${a} ${y}H${b}"/><circle class="bbadge ${q.verh ? "ehe" : ""}" cx="${(a + b) / 2}" cy="${y}" r="11"/>${q.verh
-      ? `<g class="bring"><circle cx="${(a + b) / 2 - 3.2}" cy="${y}" r="4.6"/><circle cx="${(a + b) / 2 + 3.2}" cy="${y}" r="4.6"/></g>`
+    t.push(`<path d="M${a} ${y}H${b}"/><circle class="bbadge ${q.verh && !q.ex ? "ehe" : ""}" cx="${(a + b) / 2}" cy="${y}" r="11"/>${q.verh
+      ? `<g class="bring ${q.ex ? "ex" : ""}"><circle cx="${(a + b) / 2 - 3.2}" cy="${y}" r="4.6"/><circle cx="${(a + b) / 2 + 3.2}" cy="${y}" r="4.6"/></g>`
       : `<path class="bherz" transform="translate(${(a + b) / 2} ${y + 0.5})" d="M0 5.2C-7 0.2-5.6-4.6-2.4-4.6C-1-4.6 0-3.6 0-2.6C0-3.6 1-4.6 2.4-4.6C5.6-4.6 7 0.2 0 5.2Z"/>`}`);
   }));
   return `<svg class="blin" width="1" height="1" style="overflow:visible" aria-hidden="true">${t.join("")}</svg>`;
@@ -2482,7 +2534,7 @@ function bmSheet(){
   const id = BM.sel, el = document.getElementById("bsheet"); if(!el) return;
   if(!id){ el.hidden = true; el.innerHTML = ""; return; }
   const p = P[id]; let h = `<div class="bs-kopf"><b>${esc(N(id))}${p.verstorben ? "\u00A0†" : ""}</b><button class="bs-x" data-a="bm_zu" aria-label="Schließen">✕</button></div>`;
-  const pt = P[id].partner.filter(q => sichtbar(q.id)).map(q => `${q.verh ? "Verheiratet mit" : "In Partnerschaft mit"} ${esc(N(q.id))}`);
+  const pt = P[id].partner.filter(q => sichtbar(q.id)).map(q => `${q.ex ? "Früher verheiratet mit" : q.verh ? "Verheiratet mit" : "In Partnerschaft mit"} ${esc(N(q.id))}`);
   if(pt.length) h += `<p class="bs-pt">${pt.join("<br>")}</p>`;
   if(id === BM.root) h += `<p class="muted small" style="margin:4px 0">Von hier aus wächst der Baum.</p>`;
   else {
