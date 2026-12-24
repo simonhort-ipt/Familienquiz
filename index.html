@@ -492,11 +492,26 @@ const PERSONEN = [
   { id:"ulla",         name:"Ulla",          g:"w" },
   { id:"christoph",    name:"Christoph",     g:"m", eltern:["werner","ulla"] },
   // TODO: Tochter von Werner und Ulla (Name fehlt)
-  { id:"elternteil_simone", name:"Elternteil von Simone", g:"?", geschwisterVon:"edda", versteckt:true },
-  { id:"simone",       name:"Simone",        g:"w", eltern:["elternteil_simone"] },
-  { id:"arnold",       name:"Arnold",        g:"m" },
-  { id:"enrico",       name:"Enrico",        g:"m", eltern:["simone","arnold"] },
-  // TODO: Tochter von Simone und Arnold (Name fehlt)
+  // Eddas Brüder (geb. Göpfert) und ihre Familien
+  { id:"norbert",       name:"Norbert Göpfert", g:"m", geschwisterVon:"edda", verstorben:true },
+  { id:"sanni",         name:"Sanni Göpfert", g:"w", verstorben:true },
+  { id:"eugen",         name:"Eugen Göpfert", g:"m", eltern:["norbert","sanni"] },
+  { id:"angelika",      name:"Angelika Göpfert", g:"w" },
+  { id:"christophgoepfert", name:"Christoph Göpfert", g:"m", eltern:["norbert","sanni"] },
+  { id:"helen",         name:"Helen Berthold", g:"w", eltern:["norbert","sanni"] },
+  // TODO: Helens Mann (verheiratet, Name unbekannt)
+  { id:"aribert",       name:"Aribert Göpfert", g:"m", geschwisterVon:"edda", verstorben:true },
+  { id:"edith",         name:"Edith Göpfert", g:"w", verstorben:true },
+  { id:"eva",           name:"Eva Göpfert", g:"w", eltern:["aribert","edith"] },
+  { id:"ulrich",        name:"Ulrich Göpfert", g:"m", eltern:["aribert","edith"] },
+  { id:"gunther",       name:"Gunther Göpfert", g:"m", geschwisterVon:"edda", verstorben:true },
+  { id:"ute",           name:"Ute Göpfert", g:"w" },
+  { id:"kerstin",       name:"Kerstin", g:"w", eltern:["gunther","ute"] },
+  { id:"alfred",        name:"Alfred", g:"m" },
+  { id:"simone",        name:"Simone Göpfert-Reis", g:"w", eltern:["gunther","ute"] },
+  { id:"arnold",        name:"Arnold Reis", g:"m" },
+  { id:"enrico",        name:"Enrico Reis", g:"m", eltern:["simone","arnold"] },
+  { id:"leonie",        name:"Leonie Reis", g:"w", eltern:["simone","arnold"] },
 
   /* Vorfahren aus dem Stammbaum "Hort - Petry" (Ahnentafel, Kaiserslautern).
      Die Zahl in der id (ah8, ah9 ...) ist die Nummer auf der Ahnentafel: Die Eltern von ahN sind ah(2N) und ah(2N+1).
@@ -577,6 +592,11 @@ const PARTNER = [
   ["sigrid","henny",false],
   ["karina","antoine",false],
   ["werner","ulla",true],
+  ["norbert","sanni",true],
+  ["eugen","angelika",true],
+  ["aribert","edith",true],
+  ["gunther","ute",true],
+  ["kerstin","alfred",true],
   ["simone","arnold",true],
   ["anni","erich",true],
   ["mickey","gisela",true],
